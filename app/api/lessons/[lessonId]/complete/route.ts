@@ -3,7 +3,8 @@ import { getCurrentUser } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 const CompleteSchema = z.object({
   courseId: z.number().int(),
@@ -23,6 +24,10 @@ export async function POST(request: Request, { params }: { params: { lessonId: s
 
     if (Number.isNaN(lessonId)) {
       return NextResponse.json({ error: "Invalid lesson ID" }, { status: 400 })
+    }
+
+    if (!sql) {
+      return NextResponse.json({ error: "Database not configured" }, { status: 503 })
     }
 
     // Get current enrollment

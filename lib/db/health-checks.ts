@@ -2,7 +2,8 @@
 
 import { neon } from "@neondatabase/serverless"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql: any = dbUrl ? neon(dbUrl) : ((..._args: any[]) => Promise.resolve([]))
 
 export interface HealthCheck {
   name: string

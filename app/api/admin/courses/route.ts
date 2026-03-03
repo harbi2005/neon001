@@ -5,7 +5,8 @@ import { canManageCourses } from "@/lib/rbac/permissions"
 import { logAudit } from "@/lib/audit/audit-logger"
 import { z } from "zod"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 const createCourseSchema = z.object({
   titleEn: z.string().min(1, "English title is required"),
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
 
     const data = parseResult.data
 
+    if (!sql) {
+      // Demo mode: return a fake id so UI flow continues
+      return NextResponse.json({ id: 999 })
+    }
     const result = await sql`
       INSERT INTO courses (
         title_en,
@@ -107,6 +112,9 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Number.parseInt(req.nextUrl.searchParams.get("limit") || "50") || 50, 100)
     const offset = Number.parseInt(req.nextUrl.searchParams.get("offset") || "0") || 0
 
+    if (!sql) {
+      return NextResponse.json([])
+    }
     const courses = await sql`
       SELECT c.*, u.name as instructor_name
       FROM courses c

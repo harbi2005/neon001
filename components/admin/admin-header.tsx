@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { logout } from "@/lib/auth"
 import { useRouter } from "next/navigation"
+import { useLanguage } from "@/lib/language-context"
 
 interface AdminHeaderProps {
   user: User
@@ -22,6 +23,8 @@ interface AdminHeaderProps {
 
 export function AdminHeader({ user }: AdminHeaderProps) {
   const router = useRouter()
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const handleLogout = async () => {
     await logout()
@@ -33,7 +36,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
       <div className="flex flex-1 items-center gap-4">
         <div className="relative w-96">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search..." className="pl-9" />
+          <Input placeholder={ar ? "بحث..." : "Search..."} className="pl-9" />
         </div>
       </div>
 
@@ -50,19 +53,21 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               </Avatar>
               <div className="text-left">
                 <p className="text-sm font-medium">{user.name}</p>
-                <p className="text-xs text-muted-foreground capitalize">{user.role}</p>
+                <p className="text-xs text-muted-foreground capitalize">
+                  {user.role === "admin" ? (ar ? "مسؤول" : "admin") : user.role === "instructor" ? (ar ? "مدرّس" : "instructor") : user.role}
+                </p>
               </div>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{ar ? "حسابي" : "My Account"}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/profile")}>Profile</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/")}>View Site</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/profile")}>{ar ? "الملف الشخصي" : "Profile"}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/")}>{ar ? "العودة للموقع" : "View Site"}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-destructive">
               <LogOut className="mr-2 h-4 w-4" />
-              Logout
+              {ar ? "تسجيل الخروج" : "Logout"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormLayout } from "@/components/admin/form-layout"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { useLanguage } from "@/lib/language-context"
 
 const challengeSchema = z.object({
   titleEn: z.string().min(1, "English title is required"),
@@ -37,6 +38,8 @@ interface ChallengeFormProps {
 export function ChallengeForm({ categories }: ChallengeFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const form = useForm<ChallengeFormData>({
     resolver: zodResolver(challengeSchema),
@@ -61,13 +64,13 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
         body: JSON.stringify(data),
       })
 
-      if (!response.ok) throw new Error("Failed to create challenge")
+      if (!response.ok) throw new Error(ar ? "فشل إنشاء التحدي" : "Failed to create challenge")
 
-      toast.success("Challenge created successfully")
+      toast.success(ar ? "تم إنشاء التحدي بنجاح" : "Challenge created successfully")
       router.push("/admin/challenges")
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create challenge")
+      toast.error(error instanceof Error ? error.message : ar ? "فشل إنشاء التحدي" : "Failed to create challenge")
     } finally {
       setIsLoading(false)
     }
@@ -76,16 +79,16 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormLayout title="Challenge Information" description="Create a new coding challenge">
+        <FormLayout title={ar ? "معلومات التحدي" : "Challenge Information"} description={ar ? "أنشئ تحديًا برمجيًا جديدًا" : "Create a new coding challenge"}>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={form.control}
               name="titleEn"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title (English)</FormLabel>
+                  <FormLabel>{ar ? "العنوان (إنجليزي)" : "Title (English)"}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="FizzBuzz Challenge" />
+                    <Input {...field} placeholder={ar ? "مثال: FizzBuzz Challenge" : "FizzBuzz Challenge"} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -97,7 +100,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="titleAr"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title (Arabic)</FormLabel>
+                  <FormLabel>{ar ? "العنوان (عربي)" : "Title (Arabic)"}</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="تحدي FizzBuzz" dir="rtl" />
                   </FormControl>
@@ -111,7 +114,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Type</FormLabel>
+                  <FormLabel>{ar ? "النوع" : "Type"}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -119,9 +122,9 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="coding">Coding</SelectItem>
-                      <SelectItem value="project">Project</SelectItem>
-                      <SelectItem value="quiz">Quiz</SelectItem>
+                      <SelectItem value="coding">{ar ? "برمجة" : "Coding"}</SelectItem>
+                      <SelectItem value="project">{ar ? "مشروع" : "Project"}</SelectItem>
+                      <SelectItem value="quiz">{ar ? "اختبار" : "Quiz"}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -134,7 +137,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="difficulty"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Difficulty</FormLabel>
+                  <FormLabel>{ar ? "الصعوبة" : "Difficulty"}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -142,9 +145,9 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="beginner">Beginner</SelectItem>
-                      <SelectItem value="intermediate">Intermediate</SelectItem>
-                      <SelectItem value="advanced">Advanced</SelectItem>
+                      <SelectItem value="beginner">{ar ? "مبتدئ" : "Beginner"}</SelectItem>
+                      <SelectItem value="intermediate">{ar ? "متوسط" : "Intermediate"}</SelectItem>
+                      <SelectItem value="advanced">{ar ? "متقدم" : "Advanced"}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -157,7 +160,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="points"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Points</FormLabel>
+                  <FormLabel>{ar ? "النقاط" : "Points"}</FormLabel>
                   <FormControl>
                     <Input {...field} type="number" onChange={(e) => field.onChange(Number.parseInt(e.target.value))} />
                   </FormControl>
@@ -171,7 +174,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="timeLimit"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Time Limit (minutes, optional)</FormLabel>
+                  <FormLabel>{ar ? "الحد الزمني (دقائق، اختياري)" : "Time Limit (minutes, optional)"}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -190,20 +193,20 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
               name="categoryId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>{ar ? "الفئة" : "Category"}</FormLabel>
                   <Select
                     onValueChange={(value) => field.onChange(Number.parseInt(value))}
                     value={field.value?.toString() || ""}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={ar ? "اختر فئة" : "Select category"} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {categories.map((category) => (
                         <SelectItem key={category.id} value={category.id.toString()}>
-                          {category.nameEn}
+                          {ar ? category.nameAr || category.nameEn : category.nameEn}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -223,22 +226,26 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
                 <div className="space-y-1 leading-none">
-                  <FormLabel>Active</FormLabel>
+                  <FormLabel>{ar ? "نشط" : "Active"}</FormLabel>
                 </div>
               </FormItem>
             )}
           />
         </FormLayout>
 
-        <FormLayout title="Description" description="Add challenge description in both languages">
+        <FormLayout title={ar ? "الوصف" : "Description"} description={ar ? "أضف وصف التحدي باللغتين" : "Add challenge description in both languages"}>
           <FormField
             control={form.control}
             name="descriptionEn"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Description (English)</FormLabel>
+                  <FormLabel>{ar ? "الوصف (إنجليزي)" : "Description (English)"}</FormLabel>
                 <FormControl>
-                  <Textarea {...field} rows={4} placeholder="Challenge description..." />
+                    <Textarea
+                      {...field}
+                      rows={4}
+                      placeholder={ar ? "وصف التحدي..." : "Challenge description..."}
+                    />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -250,7 +257,7 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
             name="descriptionAr"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Description (Arabic)</FormLabel>
+                <FormLabel>{ar ? "الوصف (عربي)" : "Description (Arabic)"}</FormLabel>
                 <FormControl>
                   <Textarea {...field} rows={4} placeholder="وصف التحدي..." dir="rtl" />
                 </FormControl>
@@ -263,10 +270,10 @@ export function ChallengeForm({ categories }: ChallengeFormProps) {
         <div className="flex gap-4">
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create Challenge
+            {ar ? "إنشاء تحدٍ" : "Create Challenge"}
           </Button>
           <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading}>
-            Cancel
+            {ar ? "إلغاء" : "Cancel"}
           </Button>
         </div>
       </form>

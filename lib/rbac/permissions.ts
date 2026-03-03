@@ -99,6 +99,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     // Own courses + lessons + grading only
     "courses:read",
     "courses:write", // Only own courses
+    "courses:publish",
     "lessons:read",
     "lessons:write",
     "lessons:delete",

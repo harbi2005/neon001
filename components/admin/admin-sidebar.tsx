@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import type { User } from "@/lib/auth"
 import { hasPermission } from "@/lib/rbac/permissions"
+import { useLanguage } from "@/lib/language-context"
 
 interface AdminSidebarProps {
   user: User
@@ -24,77 +25,79 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ user }: AdminSidebarProps) {
   const pathname = usePathname()
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const menuItems = [
     {
       href: "/admin",
-      label: "Dashboard",
+      label: ar ? "لوحة التحكم" : "Dashboard",
       icon: LayoutDashboard,
       permission: null,
     },
     {
       href: "/admin/users",
-      label: "Users & Roles",
+      label: ar ? "المستخدمون والصلاحيات" : "Users & Roles",
       icon: Users,
       permission: "users:read" as const,
     },
     {
       href: "/admin/courses",
-      label: "Courses",
+      label: ar ? "الدورات" : "Courses",
       icon: GraduationCap,
       permission: "courses:read" as const,
     },
     {
       href: "/admin/lessons",
-      label: "Lessons",
+      label: ar ? "الدروس" : "Lessons",
       icon: BookOpen,
       permission: "lessons:read" as const,
     },
     {
       href: "/admin/enrollments",
-      label: "Enrollments",
+      label: ar ? "الاشتراكات" : "Enrollments",
       icon: Users,
       permission: "enrollments:read" as const,
     },
     {
       href: "/admin/store",
-      label: "Store",
+      label: ar ? "المتجر" : "Store",
       icon: ShoppingCart,
       permission: "store:read" as const,
     },
     {
       href: "/admin/orders",
-      label: "Orders",
+      label: ar ? "الطلبات" : "Orders",
       icon: FileText,
       permission: "orders:read" as const,
     },
     {
       href: "/admin/challenges",
-      label: "Challenges",
+      label: ar ? "التحديات" : "Challenges",
       icon: Zap,
       permission: "challenges:read" as const,
     },
     {
       href: "/admin/contests",
-      label: "Contests",
+      label: ar ? "المسابقات" : "Contests",
       icon: Trophy,
       permission: "contests:read" as const,
     },
     {
       href: "/admin/certificates",
-      label: "Certificates",
+      label: ar ? "الشهادات" : "Certificates",
       icon: Award,
       permission: "certificates:read" as const,
     },
     {
       href: "/admin/settings",
-      label: "Settings",
+      label: ar ? "الإعدادات" : "Settings",
       icon: Settings,
       permission: "settings:read" as const,
     },
     {
       href: "/admin/audit-logs",
-      label: "Audit Logs",
+      label: ar ? "سجل التدقيق" : "Audit Logs",
       icon: FileText,
       permission: "audit:read" as const,
     },

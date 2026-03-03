@@ -5,6 +5,10 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { LocalizedText } from "@/components/admin/localized-text"
+import { LocalizedInput } from "@/components/admin/localized-input"
+import { AuditLogsTableHeader } from "@/components/admin/audit-logs-table-header"
 
 export default async function AuditLogsPage() {
   await requirePermission("audit:read")
@@ -13,35 +17,27 @@ export default async function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Audit Logs</h1>
-        <p className="text-muted-foreground">Track all admin actions and changes</p>
-      </div>
+      <LocalizedHeader titleEn="Audit Logs" titleAr="سجل التدقيق" descEn="Track all admin actions and changes" descAr="تتبّع جميع عمليات المشرفين والتغييرات" />
 
       <Card>
         <CardContent className="pt-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search logs..." className="pl-9" />
+            <LocalizedInput placeholderEn="Search logs..." placeholderAr="بحث في السجل" className="pl-9" />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent Activity ({logs.length})</CardTitle>
+          <CardTitle>
+            <LocalizedText en={`Recent Activity (${logs.length})`} ar={`النشاط الأخير (${logs.length})`} />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Timestamp</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Resource</TableHead>
-                <TableHead>Resource ID</TableHead>
-                <TableHead>IP Address</TableHead>
-              </TableRow>
+              <AuditLogsTableHeader />
             </TableHeader>
             <TableBody>
               {logs.map((log: any) => (

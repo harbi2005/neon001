@@ -1,24 +1,30 @@
 import { requireAdmin } from "@/lib/rbac/require-permission"
+import { getCurrentUser } from "@/lib/auth"
+import { redirect } from "next/navigation"
 import { getPlatformStats } from "@/lib/db/queries"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, BookOpen, Trophy, Award, ShoppingBag, Target, TrendingUp } from "lucide-react"
+import { LocalizedHeader } from "@/components/admin/localized-header"
 
 export default async function AdminDashboardPage() {
-  await requireAdmin()
+  const user = await getCurrentUser()
+  if (!user) {
+    redirect("/auth/login")
+  }
+  if (user.role !== "admin") {
+    redirect("/admin/courses")
+  }
 
   const stats = await getPlatformStats()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome to the Neon Admin Panel</p>
-      </div>
+      <LocalizedHeader titleEn="Dashboard" titleAr="لوحة التحكم" descEn="Welcome to the Neon Admin Panel" descAr="مرحبًا بك في لوحة تحكم نيون" />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Students / إجمالي الطلاب</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -29,7 +35,7 @@ export default async function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Published Courses</CardTitle>
+            <CardTitle className="text-sm font-medium">Published Courses / الدورات المنشورة</CardTitle>
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -40,7 +46,7 @@ export default async function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Enrollments</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Enrollments / إجمالي الاشتراكات</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -51,7 +57,7 @@ export default async function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Certificates Issued</CardTitle>
+            <CardTitle className="text-sm font-medium">Certificates Issued / الشهادات الصادرة</CardTitle>
             <Award className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -64,7 +70,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Challenges</CardTitle>
+            <CardTitle className="text-sm font-medium">Active Challenges / التحديات النشطة</CardTitle>
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -75,7 +81,7 @@ export default async function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Contests</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Contests / إجمالي المسابقات</CardTitle>
             <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -86,7 +92,7 @@ export default async function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Store Items</CardTitle>
+            <CardTitle className="text-sm font-medium">Store Items / منتجات المتجر</CardTitle>
             <ShoppingBag className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -98,11 +104,11 @@ export default async function AdminDashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
+          <CardTitle>Quick Actions / إجراءات سريعة</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Use the sidebar to navigate to different admin sections. All actions are logged in the audit log.
+            استخدم الشريط الجانبي للتنقل بين أقسام الإدارة. يتم تسجيل جميع العمليات في سجل التدقيق.
           </p>
         </CardContent>
       </Card>

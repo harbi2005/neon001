@@ -8,40 +8,45 @@ import { Search, Filter } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { OrderActionsMenu } from "@/components/admin/order-actions-menu"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { LocalizedText } from "@/components/admin/localized-text"
+import { LocalizedInput } from "@/components/admin/localized-input"
+import { OrdersTableHeader } from "@/components/admin/orders-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function OrdersManagementPage() {
   await requirePermission("orders:read")
 
-  const orders = await sql`
-    SELECT 
-      o.*,
-      u.name as user_name,
-      u.email as user_email
-    FROM orders o
-    JOIN users u ON o.user_id = u.id
-    ORDER BY o.created_at DESC
-    LIMIT 100
-  `
+  const orders =
+    sql
+      ? await sql`
+          SELECT 
+            o.*,
+            u.name as user_name,
+            u.email as user_email
+          FROM orders o
+          JOIN users u ON o.user_id = u.id
+          ORDER BY o.created_at DESC
+          LIMIT 100
+        `
+      : []
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Orders</h1>
-        <p className="text-muted-foreground">Manage customer orders and refunds</p>
-      </div>
+      <LocalizedHeader titleEn="Orders" titleAr="الطلبات" descEn="Manage customer orders and refunds" descAr="إدارة الطلبات والاستردادات" />
 
       <Card>
         <CardContent className="pt-6">
           <div className="flex gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search orders..." className="pl-9" />
+              <LocalizedInput placeholderEn="Search orders..." placeholderAr="بحث في الطلبات" className="pl-9" />
             </div>
             <Button variant="outline">
               <Filter className="mr-2 h-4 w-4" />
-              Filter
+              <LocalizedText en="Filter" ar="تصفية" />
             </Button>
           </div>
         </CardContent>
@@ -49,19 +54,14 @@ export default async function OrdersManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Orders ({orders.length})</CardTitle>
+          <CardTitle>
+            <LocalizedText en={`All Orders (${orders.length})`} ar={`جميع الطلبات (${orders.length})`} />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Order ID</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <OrdersTableHeader />
             </TableHeader>
             <TableBody>
               {orders.map((order: any) => (
@@ -84,14 +84,23 @@ export default async function OrdersManagementPage() {
                             : "secondary"
                       }
                     >
-                      {order.status}
+                      <LocalizedText
+                        en={order.status}
+                        ar={
+                          order.status === "completed"
+                            ? "مكتمل"
+                            : order.status === "cancelled"
+                              ? "ملغي"
+                              : "قيد المعالجة"
+                        }
+                      />
                     </Badge>
                   </TableCell>
                   <TableCell>{new Date(order.created_at).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
                       <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/admin/orders/${order.id}`}>View</Link>
+                        <Link href={`/admin/orders/${order.id}`}><LocalizedText en="View" ar="عرض" /></Link>
                       </Button>
                       <OrderActionsMenu orderId={order.id} currentStatus={order.status} />
                     </div>

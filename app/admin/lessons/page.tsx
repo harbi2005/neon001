@@ -3,12 +3,17 @@ import { neon } from "@neondatabase/serverless"
 import { PageHeader } from "@/components/admin/page-header"
 import { LessonsTable } from "@/components/admin/lessons-table"
 import { Plus } from "lucide-react"
-import { requireAdmin } from "@/lib/rbac/require-permission"
+import { requirePermission } from "@/lib/rbac/require-permission"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 async function getLessons() {
   try {
+    if (!sql) return []
     const result = await sql`
       SELECT 
         l.id,
@@ -37,21 +42,20 @@ async function getLessons() {
 }
 
 export default async function LessonsPage() {
-  await requireAdmin()
+  await requirePermission("lessons:read")
   const lessonsData = await getLessons()
 
   return (
     <div>
-      <PageHeader
-        title="Lessons"
-        description="Manage all lessons across courses"
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Lessons" }]}
-        action={{
-          label: "New Lesson",
-          href: "/admin/lessons/new",
-          icon: <Plus className="mr-2 h-4 w-4" />,
-        }}
-      />
+      <div className="mb-6 flex items-center justify-between">
+        <LocalizedHeader titleEn="Lessons" titleAr="الدروس" descEn="Manage all lessons across courses" descAr="إدارة جميع الدروس عبر الدورات" />
+        <Button asChild>
+          <Link href="/admin/lessons/new">
+            <Plus className="mr-2 h-4 w-4" />
+            New Lesson / درس جديد
+          </Link>
+        </Button>
+      </div>
 
       <Suspense fallback={<div>Loading...</div>}>
         <LessonsTable data={lessonsData as any} />

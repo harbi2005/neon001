@@ -4,7 +4,8 @@ import { neon } from "@neondatabase/serverless"
 import { z } from "zod"
 import { logAudit } from "@/lib/audit/audit-logger"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 const updateCourseSchema = z.object({
   title_en: z.string().min(1).optional(),
@@ -43,6 +44,10 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     const body = await request.json()
     const data = updateCourseSchema.parse(body)
 
+    if (!sql) {
+      // Demo mode: accept the update and return a fake course payload
+      return NextResponse.json({ id: courseId, updated: true })
+    }
     const beforeState = await sql`SELECT * FROM courses WHERE id = ${courseId} LIMIT 1`
 
     let query = `UPDATE courses SET `
@@ -141,6 +146,9 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ id
 
     const courseId = Number.parseInt(await params)
 
+    if (!sql) {
+      return NextResponse.json({ success: true })
+    }
     const beforeState = await sql`SELECT * FROM courses WHERE id = ${courseId} LIMIT 1`
 
     await sql`DELETE FROM courses WHERE id = ${courseId}`

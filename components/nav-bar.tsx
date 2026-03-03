@@ -18,12 +18,13 @@ import { useAuth } from "@/lib/auth-context"
 import { t } from "@/lib/i18n"
 import { getCart } from "@/lib/mockDb"
 import { useEffect, useState } from "react"
+import { canAccessAdmin } from "@/lib/rbac/permissions"
 
 export function NavBar() {
   const pathname = usePathname()
   const { language, setLanguage } = useLanguage()
   const { theme, toggleTheme } = useTheme()
-  const { user, logout, isAdmin } = useAuth()
+  const { user, logout } = useAuth()
   const [cartCount, setCartCount] = useState(0)
 
   useEffect(() => {
@@ -106,11 +107,11 @@ export function NavBar() {
                 <DropdownMenuItem asChild>
                   <Link href="/orders">{t("orders", language)}</Link>
                 </DropdownMenuItem>
-                {isAdmin && (
+                {user && canAccessAdmin(user.role as any) && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                      <Link href="/admin">{t("adminPanel", language)}</Link>
+                      <Link href={user.role === "admin" ? "/admin" : "/admin/courses"}>{t("adminPanel", language)}</Link>
                     </DropdownMenuItem>
                   </>
                 )}

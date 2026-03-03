@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormLayout } from "@/components/admin/form-layout"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { useLanguage } from "@/lib/language-context"
 
 const lessonSchema = z.object({
   titleEn: z.string().min(1, "English title is required"),
@@ -41,6 +42,8 @@ interface LessonFormProps {
 export function LessonForm({ courses, initialData }: LessonFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const form = useForm<LessonFormData>({
     resolver: zodResolver(lessonSchema),
@@ -82,11 +85,11 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
       }
 
       const lesson = await response.json()
-      toast.success("Lesson created successfully")
+      toast.success(ar ? "تم إنشاء الدرس بنجاح" : "Lesson created successfully")
       router.push(`/admin/lessons`)
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create lesson")
+      toast.error(error instanceof Error ? error.message : ar ? "فشل إنشاء الدرس" : "Failed to create lesson")
       console.error("[v0] Lesson creation error:", error)
     } finally {
       setIsLoading(false)
@@ -108,19 +111,19 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormLayout title="Basic Information" description="Enter the basic lesson details">
+        <FormLayout title={ar ? "المعلومات الأساسية" : "Basic Information"} description={ar ? "أدخل تفاصيل الدرس الأساسية" : "Enter the basic lesson details"}>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={form.control}
               name="titleEn"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title (English)</FormLabel>
+                  <FormLabel>{ar ? "العنوان (إنجليزي)" : "Title (English)"}</FormLabel>
                   <FormControl>
                     <div>
                       <Input
                         {...field}
-                        placeholder="Introduction to Python"
+                        placeholder={ar ? "Introduction to Python" : "Introduction to Python"}
                         onBlur={(e) => {
                           field.onBlur()
                           if (!form.getValues("slug")) {
@@ -140,10 +143,10 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="titleAr"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title (Arabic)</FormLabel>
+                  <FormLabel>{ar ? "العنوان (عربي)" : "Title (Arabic)"}</FormLabel>
                   <FormControl>
                     <div>
-                      <Input {...field} placeholder="مقدمة في بايثون" dir="rtl" />
+                      <Input {...field} placeholder={ar ? "مقدمة في بايثون" : "مقدمة في بايثون"} dir="rtl" />
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -156,13 +159,13 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="slug"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Slug</FormLabel>
+                  <FormLabel>{ar ? "المعرّف" : "Slug"}</FormLabel>
                   <FormControl>
                     <div>
-                      <Input {...field} placeholder="introduction-to-python" />
+                      <Input {...field} placeholder={ar ? "introduction-to-python" : "introduction-to-python"} />
                     </div>
                   </FormControl>
-                  <FormDescription>URL-friendly identifier</FormDescription>
+                  <FormDescription>{ar ? "معرّف مناسب للرابط" : "URL-friendly identifier"}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -173,7 +176,7 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="courseId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Course</FormLabel>
+                  <FormLabel>{ar ? "الدورة" : "Course"}</FormLabel>
                   <Select
                     onValueChange={(value) => {
                       const parsed = safeParseInt(value)
@@ -183,13 +186,13 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select course" />
+                        <SelectValue placeholder={ar ? "اختر دورة" : "Select course"} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {courses.map((course) => (
                         <SelectItem key={course.id} value={course.id.toString()}>
-                          {course.titleEn}
+                          {ar ? course.titleAr || course.titleEn : course.titleEn}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -204,7 +207,7 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="contentType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Content Type</FormLabel>
+                  <FormLabel>{ar ? "نوع المحتوى" : "Content Type"}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -212,10 +215,10 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="video">Video</SelectItem>
-                      <SelectItem value="article">Article</SelectItem>
-                      <SelectItem value="quiz">Quiz</SelectItem>
-                      <SelectItem value="assignment">Assignment</SelectItem>
+                      <SelectItem value="video">{ar ? "فيديو" : "Video"}</SelectItem>
+                      <SelectItem value="article">{ar ? "مقال" : "Article"}</SelectItem>
+                      <SelectItem value="quiz">{ar ? "اختبار" : "Quiz"}</SelectItem>
+                      <SelectItem value="assignment">{ar ? "واجب" : "Assignment"}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -228,7 +231,7 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Status</FormLabel>
+                  <FormLabel>{ar ? "الحالة" : "Status"}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
@@ -236,8 +239,8 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="published">Published</SelectItem>
+                      <SelectItem value="draft">{ar ? "مسودة" : "Draft"}</SelectItem>
+                      <SelectItem value="published">{ar ? "منشور" : "Published"}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -250,7 +253,7 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="orderIndex"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Order Index</FormLabel>
+                  <FormLabel>{ar ? "ترتيب العرض" : "Order Index"}</FormLabel>
                   <FormControl>
                     <div>
                       <Input
@@ -270,14 +273,14 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
               name="durationMinutes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Duration (minutes)</FormLabel>
+                  <FormLabel>{ar ? "المدة (دقائق)" : "Duration (minutes)"}</FormLabel>
                   <FormControl>
                     <div>
                       <Input
                         type="number"
                         value={field.value ?? ""}
                         onChange={(e) => field.onChange(safeParseInt(e.target.value))}
-                        placeholder="0"
+                        placeholder={ar ? "0" : "0"}
                       />
                     </div>
                   </FormControl>
@@ -296,24 +299,24 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
                 <div className="space-y-1 leading-none">
-                  <FormLabel>Free Preview</FormLabel>
-                  <FormDescription>Allow non-enrolled users to preview this lesson</FormDescription>
+                  <FormLabel>{ar ? "معاينة مجانية" : "Free Preview"}</FormLabel>
+                  <FormDescription>{ar ? "السماح لغير المسجّلين بمعاينة هذا الدرس" : "Allow non-enrolled users to preview this lesson"}</FormDescription>
                 </div>
               </FormItem>
             )}
           />
         </FormLayout>
 
-        <FormLayout title="Content" description="Add lesson content and resources">
+        <FormLayout title={ar ? "المحتوى" : "Content"} description={ar ? "أضف محتوى الدرس والموارد" : "Add lesson content and resources"}>
           <FormField
             control={form.control}
             name="videoUrl"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Video URL</FormLabel>
+                <FormLabel>{ar ? "رابط الفيديو" : "Video URL"}</FormLabel>
                 <FormControl>
                   <div>
-                    <Input {...field} value={field.value || ""} placeholder="https://youtube.com/..." />
+                    <Input {...field} value={field.value || ""} placeholder={ar ? "https://youtube.com/..." : "https://youtube.com/..."} />
                   </div>
                 </FormControl>
                 <FormMessage />
@@ -326,11 +329,11 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
             name="contentMarkdown"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Content (Markdown)</FormLabel>
+                <FormLabel>{ar ? "المحتوى (Markdown)" : "Content (Markdown)"}</FormLabel>
                 <FormControl>
-                  <Textarea {...field} value={field.value || ""} rows={10} placeholder="# Lesson Content..." />
+                  <Textarea {...field} value={field.value || ""} rows={10} placeholder={ar ? "# محتوى الدرس..." : "# Lesson Content..."} />
                 </FormControl>
-                <FormDescription>Use Markdown for formatting</FormDescription>
+                <FormDescription>{ar ? "استخدم Markdown للتنسيق" : "Use Markdown for formatting"}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -340,10 +343,10 @@ export function LessonForm({ courses, initialData }: LessonFormProps) {
         <div className="flex gap-4">
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {initialData ? "Update Lesson" : "Create Lesson"}
+            {initialData ? (ar ? "تحديث الدرس" : "Update Lesson") : (ar ? "إنشاء درس" : "Create Lesson")}
           </Button>
           <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading}>
-            Cancel
+            {ar ? "إلغاء" : "Cancel"}
           </Button>
         </div>
       </form>

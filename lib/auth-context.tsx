@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
 import { logout as logoutAction, type User } from "./auth"
 import { getCurrentUser } from "./auth"
 
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
 
   useEffect(() => {
     const loadUser = async () => {
@@ -62,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutAction()
       setUser(null)
+      router.push("/")
+      router.refresh()
     } catch (error) {
       console.error("[Auth] Logout error:", error)
     }

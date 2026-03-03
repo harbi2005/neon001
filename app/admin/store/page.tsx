@@ -7,40 +7,48 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search, Filter, DollarSign } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { LocalizedText } from "@/components/admin/localized-text"
+import { LocalizedInput } from "@/components/admin/localized-input"
+import { StoreTableHeader } from "@/components/admin/store-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function StoreManagementPage() {
   await requirePermission("store:read")
 
-  const items = await sql`
-    SELECT 
-      s.*,
-      cat.name_en as category_name
-    FROM store_items s
-    LEFT JOIN categories cat ON s.category_id = cat.id
-    ORDER BY s.created_at DESC
-  `
+  const items =
+    sql
+      ? await sql`
+          SELECT 
+            s.*,
+            cat.name_en as category_name
+          FROM store_items s
+          LEFT JOIN categories cat ON s.category_id = cat.id
+          ORDER BY s.created_at DESC
+        `
+      : []
 
-  const stats = await sql`
-    SELECT 
-      SUM(total_amount::numeric) as total_revenue,
-      COUNT(*) as total_orders
-    FROM orders
-    WHERE status = 'completed'
-  `
+  const stats =
+    sql
+      ? await sql`
+          SELECT 
+            SUM(total_amount::numeric) as total_revenue,
+            COUNT(*) as total_orders
+          FROM orders
+          WHERE status = 'completed'
+        `
+      : [{ total_revenue: 0, total_orders: 0 }]
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Store Management</h1>
-          <p className="text-muted-foreground">Manage products and inventory</p>
-        </div>
+        <LocalizedHeader titleEn="Store Management" titleAr="إدارة المتجر" descEn="Manage products and inventory" descAr="إدارة المنتجات والمخزون" />
         <Button asChild>
           <Link href="/admin/store/new">
             <Plus className="mr-2 h-4 w-4" />
-            Add Product
+            <LocalizedText en="Add Product" ar="إضافة منتج" />
           </Link>
         </Button>
       </div>
@@ -48,22 +56,30 @@ export default async function StoreManagementPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              <LocalizedText en="Total Revenue" ar="إجمالي الإيرادات" />
+            </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">${stats[0]?.total_revenue || 0}</div>
-            <p className="text-xs text-muted-foreground">From completed orders</p>
+            <p className="text-xs text-muted-foreground">
+              <LocalizedText en="From completed orders" ar="من الطلبات المكتملة" />
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              <LocalizedText en="Total Orders" ar="إجمالي الطلبات" />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats[0]?.total_orders || 0}</div>
-            <p className="text-xs text-muted-foreground">All time</p>
+            <p className="text-xs text-muted-foreground">
+              <LocalizedText en="All time" ar="كافة الفترات" />
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -73,11 +89,11 @@ export default async function StoreManagementPage() {
           <div className="flex gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search products..." className="pl-9" />
+              <LocalizedInput placeholderEn="Search products..." placeholderAr="بحث عن منتجات" className="pl-9" />
             </div>
             <Button variant="outline">
               <Filter className="mr-2 h-4 w-4" />
-              Filter
+              <LocalizedText en="Filter" ar="تصفية" />
             </Button>
           </div>
         </CardContent>
@@ -85,39 +101,32 @@ export default async function StoreManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Products ({items.length})</CardTitle>
+          <CardTitle>
+            <LocalizedText en={`Products (${items.length})`} ar={`المنتجات (${items.length})`} />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Name (EN)</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Points</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <StoreTableHeader />
             </TableHeader>
             <TableBody>
               {items.map((item: any) => (
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.id}</TableCell>
                   <TableCell>{item.name_en}</TableCell>
-                  <TableCell>{item.category_name || "None"}</TableCell>
+                  <TableCell><LocalizedText en={item.category_name || "None"} ar={item.category_name || "بدون"} /></TableCell>
                   <TableCell>${item.price}</TableCell>
                   <TableCell>{item.points_cost || "-"}</TableCell>
                   <TableCell>{item.stock}</TableCell>
                   <TableCell>
                     <Badge variant={item.is_active ? "default" : "secondary"}>
-                      {item.is_active ? "Active" : "Inactive"}
+                      <LocalizedText en={item.is_active ? "Active" : "Inactive"} ar={item.is_active ? "نشط" : "معطّل"} />
                     </Badge>
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/admin/store/${item.id}`}>Edit</Link>
+                      <Link href={`/admin/store/${item.id}`}><LocalizedText en="Edit" ar="تعديل" /></Link>
                     </Button>
                   </TableCell>
                 </TableRow>

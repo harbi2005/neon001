@@ -10,7 +10,8 @@ import { CourseEditForm } from "@/components/admin/course-edit-form"
 import { LessonsList } from "@/components/admin/lessons-list"
 import { parseId } from "@/lib/utils"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -28,33 +29,55 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
     notFound()
   }
 
-  const courses = await sql`
-    SELECT 
-      c.*,
-      u.name as instructor_name,
-      cat.name_en as category_name
-    FROM courses c
-    JOIN users u ON c.instructor_id = u.id
-    LEFT JOIN categories cat ON c.category_id = cat.id
-    WHERE c.id = ${courseId}
-    LIMIT 1
-  `
+  let course: any
+  let lessons: any[] = []
+  let categories: any[] = []
+  let instructors: any[] = []
 
-  if (courses.length === 0) {
-    notFound()
+  if (sql) {
+    const courses = await sql`
+      SELECT 
+        c.*,
+        u.name as instructor_name,
+        cat.name_en as category_name
+      FROM courses c
+      JOIN users u ON c.instructor_id = u.id
+      LEFT JOIN categories cat ON c.category_id = cat.id
+      WHERE c.id = ${courseId}
+      LIMIT 1
+    `
+    if (courses.length === 0) {
+      notFound()
+    }
+    course = courses[0]
+    lessons = await sql`
+      SELECT * FROM lessons 
+      WHERE course_id = ${courseId}
+      ORDER BY order_index ASC
+    `
+    categories = await sql`SELECT * FROM categories ORDER BY name_en ASC`
+    instructors =
+      await sql`SELECT id, name, email FROM users WHERE role = 'instructor' OR role = 'admin' ORDER BY name ASC`
+  } else {
+    // Demo placeholders
+    course = {
+      id: courseId,
+      title_en: "Demo Course",
+      instructor_name: "Demo Instructor",
+      category_name: "Demo",
+      is_published: false,
+      duration: 60,
+      price: 0,
+      is_free: true,
+      description_en: "Placeholder course for UI testing",
+      description_ar: "دورة تجريبية لاختبار الواجهة",
+    }
+    categories = [{ id: 1, name_en: "Demo" }]
+    instructors = [
+      { id: 2, name: "Instructor User", email: "instructor@neon.edu" },
+      { id: 3, name: "Admin User", email: "admin@neon.edu" },
+    ]
   }
-
-  const course = courses[0]
-
-  const lessons = await sql`
-    SELECT * FROM lessons 
-    WHERE course_id = ${courseId}
-    ORDER BY order_index ASC
-  `
-
-  const categories = await sql`SELECT * FROM categories ORDER BY name_en ASC`
-  const instructors =
-    await sql`SELECT id, name, email FROM users WHERE role = 'instructor' OR role = 'admin' ORDER BY name ASC`
 
   return (
     <div className="space-y-6">

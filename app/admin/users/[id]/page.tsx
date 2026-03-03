@@ -9,7 +9,8 @@ import Link from "next/link"
 import { UserEditForm } from "@/components/admin/user-edit-form"
 import { parseId } from "@/lib/utils"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -27,9 +28,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
     notFound()
   }
 
-  const users = await sql`
-    SELECT * FROM users WHERE id = ${userId} LIMIT 1
-  `
+  const users =
+    sql
+      ? await sql`
+          SELECT * FROM users WHERE id = ${userId} LIMIT 1
+        `
+      : []
 
   if (users.length === 0) {
     notFound()
@@ -38,13 +42,16 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const user = users[0]
 
   // Get user stats
-  const stats = await sql`
-    SELECT 
-      (SELECT COUNT(*) FROM enrollments WHERE user_id = ${userId}) as enrollment_count,
-      (SELECT COUNT(*) FROM orders WHERE user_id = ${userId}) as order_count,
-      (SELECT COUNT(*) FROM certificates WHERE user_id = ${userId} AND status = 'issued') as certificate_count,
-      (SELECT COUNT(*) FROM challenge_submissions WHERE user_id = ${userId} AND is_passed = true) as challenge_count
-  `
+  const stats =
+    sql
+      ? await sql`
+          SELECT 
+            (SELECT COUNT(*) FROM enrollments WHERE user_id = ${userId}) as enrollment_count,
+            (SELECT COUNT(*) FROM orders WHERE user_id = ${userId}) as order_count,
+            (SELECT COUNT(*) FROM certificates WHERE user_id = ${userId} AND status = 'issued') as certificate_count,
+            (SELECT COUNT(*) FROM challenge_submissions WHERE user_id = ${userId} AND is_passed = true) as challenge_count
+        `
+      : [{ enrollment_count: 0, order_count: 0, certificate_count: 0, challenge_count: 0 }]
 
   return (
     <div className="space-y-6">

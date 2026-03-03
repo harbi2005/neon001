@@ -14,7 +14,7 @@ import { getUserEnrollments } from "@/lib/db/queries"
 import { User, Trophy, BookOpen } from "lucide-react"
 
 export default function ProfilePage() {
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
   const { language } = useLanguage()
   const router = useRouter()
   const { toast } = useToast()
@@ -24,6 +24,7 @@ export default function ProfilePage() {
   const isRTL = language === "ar"
 
   useEffect(() => {
+    if (authLoading) return
     if (!user) {
       router.push("/auth/login")
       return
@@ -36,7 +37,7 @@ export default function ProfilePage() {
     }
 
     loadEnrollments()
-  }, [user, router])
+  }, [user, authLoading, router])
 
   const handleLogout = async () => {
     await logout()
@@ -71,7 +72,13 @@ export default function ProfilePage() {
 
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold">{user?.name}</h2>
-                <Badge>{user?.role === "admin" ? (isRTL ? "مسؤول" : "Admin") : isRTL ? "طالب" : "Student"}</Badge>
+                <Badge>
+                  {user?.role === "admin"
+                    ? isRTL ? "مسؤول" : "Admin"
+                    : user?.role === "instructor"
+                      ? isRTL ? "مدرس" : "Instructor"
+                      : isRTL ? "طالب" : "Student"}
+                </Badge>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
               </div>
 

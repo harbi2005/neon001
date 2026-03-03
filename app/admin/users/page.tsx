@@ -7,37 +7,39 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search, Filter } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function UsersManagementPage() {
   await requirePermission("users:read")
 
-  const users = await sql`
-    SELECT 
-      id, 
-      email, 
-      name, 
-      role, 
-      points, 
-      level, 
-      created_at
-    FROM users
-    ORDER BY created_at DESC
-    LIMIT 100
-  `
+  const users =
+    sql
+      ? await sql`
+          SELECT 
+            id, 
+            email, 
+            name, 
+            role, 
+            points, 
+            level, 
+            created_at
+          FROM users
+          ORDER BY created_at DESC
+          LIMIT 100
+        `
+      : []
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Users & Roles</h1>
-          <p className="text-muted-foreground">Manage user accounts and permissions</p>
-        </div>
+        <LocalizedHeader titleEn="Users & Roles" titleAr="المستخدمون والصلاحيات" descEn="Manage user accounts and permissions" descAr="إدارة حسابات المستخدمين والصلاحيات" />
         <Button asChild>
           <Link href="/admin/users/new">
             <Plus className="mr-2 h-4 w-4" />
-            Add User
+            Add User / إضافة مستخدم
           </Link>
         </Button>
       </div>
@@ -47,11 +49,11 @@ export default async function UsersManagementPage() {
           <div className="flex gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search users..." className="pl-9" />
+              <Input placeholder="Search users... / بحث عن مستخدم" className="pl-9" />
             </div>
             <Button variant="outline">
               <Filter className="mr-2 h-4 w-4" />
-              Filter
+              Filter / تصفية
             </Button>
           </div>
         </CardContent>
@@ -59,7 +61,7 @@ export default async function UsersManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Users ({users.length})</CardTitle>
+          <CardTitle>All Users ({users.length}) / جميع المستخدمين</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import type { CourseFormProps } from "@/types/course-form-props"
+import { useLanguage } from "@/lib/language-context"
 
 const courseSchema = z.object({
   titleEn: z.string().min(1, "English title is required"),
@@ -39,6 +40,8 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [previewThumbnail, setPreviewThumbnail] = useState<string | null>(null)
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const form = useForm<z.infer<typeof courseSchema>>({
     resolver: zodResolver(courseSchema),
@@ -77,8 +80,8 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
       const result = await response.json()
 
       toast({
-        title: "Success",
-        description: "Course created successfully",
+        title: ar ? "نجاح" : "Success",
+        description: ar ? "تم إنشاء الدورة بنجاح" : "Course created successfully",
       })
 
       // Redirect to the course edit page with the new ID
@@ -86,8 +89,8 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
     } catch (error) {
       console.error("[v0] Error creating course:", error)
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create course",
+        title: ar ? "خطأ" : "Error",
+        description: error instanceof Error ? error.message : ar ? "فشل إنشاء الدورة" : "Failed to create course",
         variant: "destructive",
       })
     } finally {
@@ -116,36 +119,36 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="basic">
               <FileText className="w-4 h-4 mr-2" />
-              Basic
+              {ar ? "الأساسيات" : "Basic"}
             </TabsTrigger>
             <TabsTrigger value="description">
               <FileText className="w-4 h-4 mr-2" />
-              Description
+              {ar ? "الوصف" : "Description"}
             </TabsTrigger>
             <TabsTrigger value="media">
               <ImageIcon className="w-4 h-4 mr-2" />
-              Media
+              {ar ? "الوسائط" : "Media"}
             </TabsTrigger>
             <TabsTrigger value="advanced">
               <Cog className="w-4 h-4 mr-2" />
-              Advanced
+              {ar ? "خيارات متقدمة" : "Advanced"}
             </TabsTrigger>
           </TabsList>
 
           {/* Basic Information Tab */}
           <TabsContent value="basic" className="space-y-6 mt-6">
-            <FormLayout title="Basic Information" description="Enter the basic course details">
+            <FormLayout title={ar ? "المعلومات الأساسية" : "Basic Information"} description={ar ? "أدخل تفاصيل الدورة الأساسية" : "Enter the basic course details"}>
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="titleEn"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Title (English) *</FormLabel>
+                      <FormLabel>{ar ? "العنوان (إنجليزي) *" : "Title (English) *"}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g., Python for Beginners" />
+                        <Input {...field} placeholder={ar ? "مثال: Python للمبتدئين" : "e.g., Python for Beginners"} />
                       </FormControl>
-                      <p className="text-xs text-muted-foreground">The course title displayed to students</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "العنوان المعروض للطلاب" : "The course title displayed to students"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -156,11 +159,11 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                   name="titleAr"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Title (Arabic) *</FormLabel>
+                      <FormLabel>{ar ? "العنوان (عربي) *" : "Title (Arabic) *"}</FormLabel>
                       <FormControl>
                         <Input {...field} placeholder="بايثون للمبتدئين" dir="rtl" />
                       </FormControl>
-                      <p className="text-xs text-muted-foreground">العنوان المعروض للطلاب</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "العنوان المعروض للطلاب" : "Title shown to students (Arabic)"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -171,14 +174,14 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                   name="instructorId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Instructor *</FormLabel>
+                      <FormLabel>{ar ? "المدرّس *" : "Instructor *"}</FormLabel>
                       <Select
                         onValueChange={(value) => field.onChange(Number.parseInt(value))}
                         value={field.value?.toString() || "0"}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select the course instructor" />
+                            <SelectValue placeholder={ar ? "اختر مدرّس الدورة" : "Select the course instructor"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -189,7 +192,7 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground">Who will teach this course</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "من سيقوم بتدريس هذه الدورة" : "Who will teach this course"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -200,18 +203,18 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category (Optional)</FormLabel>
+                      <FormLabel>{ar ? "الفئة (اختياري)" : "Category (Optional)"}</FormLabel>
                       <Select
                         onValueChange={(value) => field.onChange(value ? Number.parseInt(value) : null)}
                         value={field.value?.toString() || "null"}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a category" />
+                            <SelectValue placeholder={ar ? "اختر فئة" : "Select a category"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="null">None</SelectItem>
+                          <SelectItem value="null">{ar ? "لا شيء" : "None"}</SelectItem>
                           {categories.map((category) => (
                             <SelectItem key={category.id} value={category.id.toString()}>
                               {category.nameEn}
@@ -229,7 +232,7 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                   name="difficulty"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Difficulty Level *</FormLabel>
+                      <FormLabel>{ar ? "مستوى الصعوبة *" : "Difficulty Level *"}</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -237,12 +240,12 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="beginner">Beginner</SelectItem>
-                          <SelectItem value="intermediate">Intermediate</SelectItem>
-                          <SelectItem value="advanced">Advanced</SelectItem>
+                          <SelectItem value="beginner">{ar ? "مبتدئ" : "Beginner"}</SelectItem>
+                          <SelectItem value="intermediate">{ar ? "متوسط" : "Intermediate"}</SelectItem>
+                          <SelectItem value="advanced">{ar ? "متقدم" : "Advanced"}</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground">Target audience level</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "مستوى الجمهور المستهدف" : "Target audience level"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -253,16 +256,16 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                   name="duration"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Duration (minutes) *</FormLabel>
+                      <FormLabel>{ar ? "المدة (دقائق) *" : "Duration (minutes) *"}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           type="number"
-                          placeholder="600"
+                          placeholder={ar ? "٦٠٠" : "600"}
                           onChange={(e) => field.onChange(Number.parseInt(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <p className="text-xs text-muted-foreground">Total course duration</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "إجمالي مدة الدورة" : "Total course duration"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -273,22 +276,24 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
 
           {/* Description Tab */}
           <TabsContent value="description" className="space-y-6 mt-6">
-            <FormLayout title="Course Description" description="Provide detailed course information in both languages">
+            <FormLayout title={ar ? "وصف الدورة" : "Course Description"} description={ar ? "قدّم معلومات تفصيلية عن الدورة باللغتين" : "Provide detailed course information in both languages"}>
               <FormField
                 control={form.control}
                 name="descriptionEn"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description (English) *</FormLabel>
+                    <FormLabel>{ar ? "الوصف (إنجليزي) *" : "Description (English) *"}</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
                         rows={8}
-                        placeholder="Provide a comprehensive description of your course..."
+                        placeholder={ar ? "Provide a comprehensive description of your course..." : "Provide a comprehensive description of your course..."}
                         className="font-mono text-sm"
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">{field.value?.length || 0} characters</p>
+                    <p className="text-xs text-muted-foreground">
+                      {ar ? `${field.value?.length || 0} أحرف` : `${field.value?.length || 0} characters`}
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -299,7 +304,7 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                 name="descriptionAr"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description (Arabic) *</FormLabel>
+                    <FormLabel>{ar ? "الوصف (عربي) *" : "Description (Arabic) *"}</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
@@ -309,7 +314,7 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                         className="font-mono text-sm"
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">{field.value?.length || 0} أحرف</p>
+                    <p className="text-xs text-muted-foreground">{ar ? `${field.value?.length || 0} أحرف` : `${field.value?.length || 0} characters`}</p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -319,27 +324,29 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
 
           {/* Media Tab */}
           <TabsContent value="media" className="space-y-6 mt-6">
-            <FormLayout title="Media & Thumbnails" description="Add course thumbnail and video URLs">
+            <FormLayout title={ar ? "الوسائط والصور المصغّرة" : "Media & Thumbnails"} description={ar ? "أضف صورة مصغّرة ورابط فيديو للدورة" : "Add course thumbnail and video URLs"}>
               <FormField
                 control={form.control}
                 name="thumbnailUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Thumbnail URL</FormLabel>
+                    <FormLabel>{ar ? "رابط الصورة المصغّرة" : "Thumbnail URL"}</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        placeholder="https://example.com/thumbnail.jpg"
+                        placeholder={ar ? "https://example.com/thumbnail.jpg" : "https://example.com/thumbnail.jpg"}
                         onChange={(e) => {
                           field.onChange(e)
                           setPreviewThumbnail(e.target.value)
                         }}
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">Course thumbnail image URL (HTTPS)</p>
+                    <p className="text-xs text-muted-foreground">
+                      {ar ? "رابط صورة مصغّرة للدورة (HTTPS)" : "Course thumbnail image URL (HTTPS)"}
+                    </p>
                     {previewThumbnail && (
                       <div className="mt-4 p-4 border rounded-lg">
-                        <p className="text-xs font-medium mb-2">Preview:</p>
+                        <p className="text-xs font-medium mb-2">{ar ? "معاينة:" : "Preview:"}</p>
                         <img
                           src={previewThumbnail || "/placeholder.svg"}
                           alt="Thumbnail preview"
@@ -358,14 +365,16 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                 name="videoUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Intro Video URL</FormLabel>
+                    <FormLabel>{ar ? "رابط فيديو المقدّمة" : "Intro Video URL"}</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        placeholder="https://example.com/video.mp4 or https://youtube.com/watch?v=..."
+                        placeholder={ar ? "https://example.com/video.mp4 أو https://youtube.com/watch?v=..." : "https://example.com/video.mp4 or https://youtube.com/watch?v=..."}
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">Link to intro or course trailer video</p>
+                    <p className="text-xs text-muted-foreground">
+                      {ar ? "رابط فيديو المقدّمة أو الإعلان للدورة" : "Link to intro or course trailer video"}
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -375,14 +384,14 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
 
           {/* Advanced Tab */}
           <TabsContent value="advanced" className="space-y-6 mt-6">
-            <FormLayout title="Pricing & Publishing" description="Configure course pricing and availability">
+            <FormLayout title={ar ? "التسعير والنشر" : "Pricing & Publishing"} description={ar ? "اضبط تسعير الدورة وتوفرها" : "Configure course pricing and availability"}>
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Price (USD)</FormLabel>
+                      <FormLabel>{ar ? "السعر (USD)" : "Price (USD)"}</FormLabel>
                       <FormControl>
                         <div className="flex items-center gap-2">
                           <DollarSign className="h-4 w-4 text-muted-foreground" />
@@ -391,12 +400,12 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                             type="number"
                             step="0.01"
                             min="0"
-                            placeholder="0.00"
+                            placeholder={ar ? "0.00" : "0.00"}
                             onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                           />
                         </div>
                       </FormControl>
-                      <p className="text-xs text-muted-foreground">Leave at 0 for free courses</p>
+                      <p className="text-xs text-muted-foreground">{ar ? "اتركه 0 للدورات المجانية" : "Leave at 0 for free courses"}</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -411,8 +420,8 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                         <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                       </FormControl>
                       <div className="space-y-1 leading-none">
-                        <FormLabel>Free Course</FormLabel>
-                        <p className="text-xs text-muted-foreground">Mark this course as free</p>
+                        <FormLabel>{ar ? "دورة مجانية" : "Free Course"}</FormLabel>
+                        <p className="text-xs text-muted-foreground">{ar ? "علّم هذه الدورة كمجانية" : "Mark this course as free"}</p>
                       </div>
                     </FormItem>
                   )}
@@ -428,8 +437,8 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
                       <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
                     <div className="space-y-1 leading-none">
-                      <FormLabel>Publish Course</FormLabel>
-                      <p className="text-xs text-muted-foreground">Make this course visible to students</p>
+                      <FormLabel>{ar ? "نشر الدورة" : "Publish Course"}</FormLabel>
+                      <p className="text-xs text-muted-foreground">{ar ? "اجعل هذه الدورة مرئية للطلاب" : "Make this course visible to students"}</p>
                     </div>
                   </FormItem>
                 )}
@@ -442,10 +451,10 @@ export function CourseForm({ categories, instructors }: CourseFormProps) {
         <div className="flex gap-4 pt-4 border-t">
           <Button type="submit" disabled={isLoading} size="lg">
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create Course
+            {ar ? "إنشاء دورة" : "Create Course"}
           </Button>
           <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading} size="lg">
-            Cancel
+            {ar ? "إلغاء" : "Cancel"}
           </Button>
         </div>
       </form>

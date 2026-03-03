@@ -2,10 +2,46 @@
 
 import { neon } from "@neondatabase/serverless"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export async function GET() {
   try {
+    if (!sql) {
+      const demo = [
+        {
+          id: 1,
+          title_en: "Intro to Web Development",
+          title_ar: "مقدمة في تطوير الويب",
+          instructor_name: "Neon Instructor",
+          category_name_en: "Web",
+          category_name_ar: "الويب",
+          difficulty: "beginner",
+          duration: 3600,
+          rating: 4.8,
+          enrollment_count: 1200,
+          thumbnail_url: null,
+          is_free: true,
+          price: 0,
+        },
+        {
+          id: 2,
+          title_en: "Advanced React Patterns",
+          title_ar: "أنماط React المتقدمة",
+          instructor_name: "Neon Instructor",
+          category_name_en: "Frontend",
+          category_name_ar: "الواجهة الأمامية",
+          difficulty: "intermediate",
+          duration: 5400,
+          rating: 4.6,
+          enrollment_count: 850,
+          thumbnail_url: null,
+          is_free: false,
+          price: 199,
+        },
+      ]
+      return Response.json(demo)
+    }
     const courses = await sql`
       SELECT 
         c.*,

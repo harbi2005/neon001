@@ -4,89 +4,128 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { LocalizedText } from "@/components/admin/localized-text"
+import { LocalizedInput } from "@/components/admin/localized-input"
 
 export default async function SettingsPage() {
   await requirePermission("settings:read")
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">System Settings</h1>
-        <p className="text-muted-foreground">Configure platform settings and integrations</p>
-      </div>
+      <LocalizedHeader
+        titleEn="System Settings"
+        titleAr="إعدادات النظام"
+        descEn="Configure platform settings and integrations"
+        descAr="اضبط إعدادات المنصة والتكاملات"
+      />
 
       <Card>
         <CardHeader>
-          <CardTitle>General Settings</CardTitle>
-          <CardDescription>Basic platform configuration</CardDescription>
+          <CardTitle>
+            <LocalizedText en="General Settings" ar="الإعدادات العامة" />
+          </CardTitle>
+          <CardDescription>
+            <LocalizedText en="Basic platform configuration" ar="إعدادات المنصة الأساسية" />
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="site_name">Site Name</Label>
+            <Label htmlFor="site_name">
+              <LocalizedText en="Site Name" ar="اسم الموقع" />
+            </Label>
             <Input id="site_name" defaultValue="Neon Educational Platform" />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="support_email">Support Email</Label>
+            <Label htmlFor="support_email">
+              <LocalizedText en="Support Email" ar="بريد الدعم" />
+            </Label>
             <Input id="support_email" type="email" defaultValue="support@neon.edu" />
           </div>
 
           <div className="flex items-center gap-2">
             <Switch id="maintenance_mode" />
-            <Label htmlFor="maintenance_mode">Maintenance Mode</Label>
+            <Label htmlFor="maintenance_mode">
+              <LocalizedText en="Maintenance Mode" ar="وضع الصيانة" />
+            </Label>
           </div>
 
           <div className="flex items-center gap-2">
             <Switch id="allow_registration" defaultChecked />
-            <Label htmlFor="allow_registration">Allow New Registrations</Label>
+            <Label htmlFor="allow_registration">
+              <LocalizedText en="Allow New Registrations" ar="السماح بتسجيل مستخدمين جدد" />
+            </Label>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Email Settings</CardTitle>
-          <CardDescription>Configure email notifications</CardDescription>
+          <CardTitle>
+            <LocalizedText en="Email Settings" ar="إعدادات البريد" />
+          </CardTitle>
+          <CardDescription>
+            <LocalizedText en="Configure email notifications" ar="إعداد الإشعارات البريدية" />
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="smtp_host">SMTP Host</Label>
-            <Input id="smtp_host" placeholder="smtp.example.com" />
+            <Label htmlFor="smtp_host">
+              <LocalizedText en="SMTP Host" ar="خادم SMTP" />
+            </Label>
+            <LocalizedInput id="smtp_host" placeholderEn="smtp.example.com" placeholderAr="smtp.example.com" />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="smtp_port">SMTP Port</Label>
-            <Input id="smtp_port" type="number" placeholder="587" />
+            <Label htmlFor="smtp_port">
+              <LocalizedText en="SMTP Port" ar="منفذ SMTP" />
+            </Label>
+            <LocalizedInput id="smtp_port" type="number" placeholderEn="587" placeholderAr="587" />
           </div>
 
           <div className="flex items-center gap-2">
             <Switch id="email_notifications" defaultChecked />
-            <Label htmlFor="email_notifications">Enable Email Notifications</Label>
+            <Label htmlFor="email_notifications">
+              <LocalizedText en="Enable Email Notifications" ar="تفعيل إشعارات البريد" />
+            </Label>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Payment Settings</CardTitle>
-          <CardDescription>Configure payment processing</CardDescription>
+          <CardTitle>
+            <LocalizedText en="Payment Settings" ar="إعدادات الدفع" />
+          </CardTitle>
+          <CardDescription>
+            <LocalizedText en="Configure payment processing" ar="إعداد معالجة المدفوعات" />
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="currency">Currency</Label>
+            <Label htmlFor="currency">
+              <LocalizedText en="Currency" ar="العملة" />
+            </Label>
             <Input id="currency" defaultValue="USD" />
           </div>
 
           <div className="flex items-center gap-2">
             <Switch id="payment_enabled" defaultChecked />
-            <Label htmlFor="payment_enabled">Enable Payments</Label>
+            <Label htmlFor="payment_enabled">
+              <LocalizedText en="Enable Payments" ar="تفعيل المدفوعات" />
+            </Label>
           </div>
         </CardContent>
       </Card>
 
       <div className="flex gap-2">
-        <Button>Save Changes</Button>
-        <Button variant="outline">Reset to Defaults</Button>
+        <Button>
+          <LocalizedText en="Save Changes" ar="حفظ التغييرات" />
+        </Button>
+        <Button variant="outline">
+          <LocalizedText en="Reset to Defaults" ar="إعادة الإعدادات الافتراضية" />
+        </Button>
       </div>
     </div>
   )

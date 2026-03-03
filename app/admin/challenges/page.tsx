@@ -1,4 +1,6 @@
 import { requirePermission } from "@/lib/rbac/require-permission"
+import { getCurrentUser } from "@/lib/auth"
+import { hasPermission } from "@/lib/rbac/permissions"
 import { neon } from "@neondatabase/serverless"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -7,63 +9,61 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { ChallengesTableHeader } from "@/components/admin/challenges-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function ChallengesManagementPage() {
   await requirePermission("challenges:read")
+  const user = await getCurrentUser()
+  const canCreate = !!(user && hasPermission(user.role as any, "challenges:write"))
 
-  const challenges = await sql`
-    SELECT 
-      ch.*,
-      cat.name_en as category_name,
-      (SELECT COUNT(*) FROM challenge_submissions WHERE challenge_id = ch.id) as submission_count
-    FROM challenges ch
-    LEFT JOIN categories cat ON ch.category_id = cat.id
-    ORDER BY ch.created_at DESC
-  `
+  const challenges =
+    sql
+      ? await sql`
+          SELECT 
+            ch.*,
+            cat.name_en as category_name,
+            (SELECT COUNT(*) FROM challenge_submissions WHERE challenge_id = ch.id) as submission_count
+          FROM challenges ch
+          LEFT JOIN categories cat ON ch.category_id = cat.id
+          ORDER BY ch.created_at DESC
+        `
+      : []
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Challenges</h1>
-          <p className="text-muted-foreground">Manage coding challenges and problems</p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/challenges/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Challenge
-          </Link>
-        </Button>
+        <LocalizedHeader titleEn="Challenges" titleAr="التحديات" descEn="Manage coding challenges and problems" descAr="إدارة التحديات والمشاكل" />
+        {canCreate && (
+          <Button asChild>
+            <Link href="/admin/challenges/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Challenge
+            </Link>
+          </Button>
+        )}
       </div>
 
       <Card>
         <CardContent className="pt-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search challenges..." className="pl-9" />
+            <Input placeholder="Search challenges... / بحث عن تحديات" className="pl-9" />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>All Challenges ({challenges.length})</CardTitle>
+          <CardTitle>All Challenges ({challenges.length}) / جميع التحديات</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Title (EN)</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Difficulty</TableHead>
-                <TableHead>Points</TableHead>
-                <TableHead>Submissions</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <ChallengesTableHeader />
             </TableHeader>
             <TableBody>
               {challenges.map((challenge: any) => (

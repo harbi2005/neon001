@@ -5,7 +5,9 @@ import { neon } from "@neondatabase/serverless"
 import crypto from "crypto"
 import bcrypt from "bcryptjs"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const DATABASE_URL = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = DATABASE_URL ? neon(DATABASE_URL) : null
+const DEMO_SECRET = process.env.DEMO_AUTH_SECRET || "dev-demo-secret"
 
 export type User = {
   id: number
@@ -30,6 +32,45 @@ export type Session = {
 
 const SALT_ROUNDS = 10
 const DEBUG_AUTH = false
+
+function b64u(input: string) {
+  return Buffer.from(input).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
+}
+
+function b64uJson(obj: any) {
+  return b64u(JSON.stringify(obj))
+}
+
+function sign(data: string, secret: string) {
+  return crypto.createHmac("sha256", secret).update(data).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
+}
+
+function createDemoToken(user: User, days = 30) {
+  const payload = {
+    sub: user.id,
+    user,
+    exp: Math.floor(Date.now() / 1000) + days * 24 * 60 * 60,
+  }
+  const p = b64uJson(payload)
+  const s = sign(p, DEMO_SECRET)
+  return `d1.${p}.${s}`
+}
+
+function parseDemoToken(token: string): User | null {
+  if (!token || !token.startsWith("d1.")) return null
+  const parts = token.split(".")
+  if (parts.length !== 3) return null
+  const [_, p, sig] = parts
+  const expected = sign(p, DEMO_SECRET)
+  if (sig !== expected) return null
+  try {
+    const payload = JSON.parse(Buffer.from(p.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString())
+    if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) return null
+    return payload.user as User
+  } catch {
+    return null
+  }
+}
 
 async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS)
@@ -86,6 +127,9 @@ async function executeWithRetry<T>(fn: () => Promise<T>, maxRetries = 3, delayMs
 // Get user by session token
 export async function getUserBySession(token: string): Promise<User | null> {
   try {
+    if (!sql) {
+      return parseDemoToken(token)
+    }
     const result = await executeWithRetry(
       () =>
         sql`
@@ -133,6 +177,40 @@ export async function login(
   password: string,
 ): Promise<{ success: boolean; error?: string; user?: User }> {
   try {
+    if (!sql) {
+      const validCombos: Record<string, { name: string; role: User["role"]; id: number }> = {
+        "student@neon.edu": { name: "Student User", role: "student", id: 1 },
+        "instructor@neon.edu": { name: "Instructor User", role: "instructor", id: 2 },
+        "admin@neon.edu": { name: "Admin User", role: "admin", id: 3 },
+      }
+      const combo = validCombos[email.toLowerCase()]
+      if (!combo || password !== "password") {
+        return { success: false, error: "INVALID_PASSWORD" }
+      }
+      const user: User = {
+        id: combo.id,
+        email: email.toLowerCase(),
+        name: combo.name,
+        role: combo.role,
+        avatar_url: null,
+        bio: null,
+        points: 0,
+        level: 1,
+        created_at: new Date(),
+        updated_at: new Date(),
+      }
+      const token = createDemoToken(user)
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      const cookieStore = await cookies()
+      cookieStore.set("session_token", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        expires: expiresAt,
+        path: "/",
+      })
+      return { success: true, user }
+    }
     // Find user by email only
     const users = await sql`
       SELECT * FROM users
@@ -189,6 +267,9 @@ export async function register(
   name: string,
 ): Promise<{ success: boolean; error?: string; user?: User }> {
   try {
+    if (!sql) {
+      return { success: false, error: "DB_NOT_CONFIGURED" }
+    }
     // Check if user exists
     const existingUsers = await sql`
       SELECT id FROM users WHERE email = ${email} LIMIT 1
@@ -246,6 +327,18 @@ export async function logout(): Promise<void> {
     const cookieStore = await cookies()
     const token = cookieStore.get("session_token")?.value
 
+    if (!sql) {
+      cookieStore.delete("session_token")
+      cookieStore.set("session_token", "", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        expires: new Date(0),
+        path: "/",
+      })
+      return
+    }
+
     if (token) {
       // Delete session from database
       await sql`
@@ -255,6 +348,13 @@ export async function logout(): Promise<void> {
 
     // Clear cookie
     cookieStore.delete("session_token")
+    cookieStore.set("session_token", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      expires: new Date(0),
+      path: "/",
+    })
   } catch (error) {
     if (DEBUG_AUTH) {
       console.error("[Auth] Logout error:", error)
@@ -265,6 +365,7 @@ export async function logout(): Promise<void> {
 // Clean up expired sessions (can be called periodically)
 export async function cleanupExpiredSessions(): Promise<void> {
   try {
+    if (!sql) return
     await sql`
       DELETE FROM sessions WHERE expires_at < NOW()
     `

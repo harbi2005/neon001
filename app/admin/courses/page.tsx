@@ -7,36 +7,39 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search, Filter } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { CoursesTableHeader } from "@/components/admin/courses-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function CoursesManagementPage() {
   await requirePermission("courses:read")
 
-  const courses = await sql`
-    SELECT 
-      c.*,
-      u.name as instructor_name,
-      cat.name_en as category_name,
-      (SELECT COUNT(*) FROM lessons WHERE course_id = c.id) as lesson_count,
-      (SELECT COUNT(*) FROM enrollments WHERE course_id = c.id) as enrollment_count
-    FROM courses c
-    JOIN users u ON c.instructor_id = u.id
-    LEFT JOIN categories cat ON c.category_id = cat.id
-    ORDER BY c.created_at DESC
-  `
+  const courses =
+    sql
+      ? await sql`
+          SELECT 
+            c.*,
+            u.name as instructor_name,
+            cat.name_en as category_name,
+            (SELECT COUNT(*) FROM lessons WHERE course_id = c.id) as lesson_count,
+            (SELECT COUNT(*) FROM enrollments WHERE course_id = c.id) as enrollment_count
+          FROM courses c
+          JOIN users u ON c.instructor_id = u.id
+          LEFT JOIN categories cat ON c.category_id = cat.id
+          ORDER BY c.created_at DESC
+        `
+      : []
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Courses</h1>
-          <p className="text-muted-foreground">Manage courses and curriculum</p>
-        </div>
+        <LocalizedHeader titleEn="Courses" titleAr="الدورات" descEn="Manage courses and curriculum" descAr="إدارة الدورات والمناهج" />
         <Button asChild>
           <Link href="/admin/courses/new">
             <Plus className="mr-2 h-4 w-4" />
-            Create Course
+            Create Course / إنشاء دورة
           </Link>
         </Button>
       </div>
@@ -46,11 +49,11 @@ export default async function CoursesManagementPage() {
           <div className="flex gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search courses..." className="pl-9" />
+              <Input placeholder="Search courses... / بحث في الدورات" className="pl-9" />
             </div>
             <Button variant="outline">
               <Filter className="mr-2 h-4 w-4" />
-              Filter
+              Filter / تصفية
             </Button>
           </div>
         </CardContent>
@@ -58,21 +61,12 @@ export default async function CoursesManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Courses ({courses.length})</CardTitle>
+          <CardTitle>All Courses ({courses.length}) / جميع الدورات</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Title (EN)</TableHead>
-                <TableHead>Instructor</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Lessons</TableHead>
-                <TableHead>Enrollments</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <CoursesTableHeader />
             </TableHeader>
             <TableBody>
               {courses.map((course: any) => (

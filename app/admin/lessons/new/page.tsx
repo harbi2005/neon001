@@ -2,12 +2,18 @@ import { Suspense } from "react"
 import { neon } from "@neondatabase/serverless"
 import { PageHeader } from "@/components/admin/page-header"
 import { LessonForm } from "@/components/admin/lesson-form"
-import { requireAdmin } from "@/lib/rbac/require-permission"
+import { requirePermission } from "@/lib/rbac/require-permission"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 async function getCourses() {
   try {
+    if (!sql)
+      return [
+        { id: 101, titleEn: "Demo Course", titleAr: "دورة تجريبية", isPublished: true },
+        { id: 102, titleEn: "Sample Course", titleAr: "دورة مثال", isPublished: true },
+      ]
     const result = await sql`
       SELECT id, title_en as "titleEn", title_ar as "titleAr", is_published as "isPublished"
       FROM courses
@@ -22,7 +28,7 @@ async function getCourses() {
 }
 
 export default async function NewLessonPage() {
-  await requireAdmin()
+  await requirePermission("lessons:write")
   const coursesData = await getCourses()
 
   return (

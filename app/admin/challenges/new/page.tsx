@@ -1,13 +1,20 @@
 import { Suspense } from "react"
 import { neon } from "@neondatabase/serverless"
-import { PageHeader } from "@/components/admin/page-header"
 import { ChallengeForm } from "@/components/admin/challenge-form"
 import { requirePermission } from "@/lib/rbac/require-permission"
+import { LocalizedHeader } from "@/components/admin/localized-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 async function getCategories() {
   try {
+    if (!sql) {
+      return [
+        { id: 1, nameEn: "General", nameAr: "عام" },
+        { id: 2, nameEn: "Algorithms", nameAr: "الخوارزميات" },
+      ]
+    }
     const result = await sql`
       SELECT id, name_en as "nameEn", name_ar as "nameAr"
       FROM categories
@@ -26,14 +33,11 @@ export default async function NewChallengePage() {
 
   return (
     <div>
-      <PageHeader
-        title="Create New Challenge"
-        description="Add a new coding challenge"
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Challenges", href: "/admin/challenges" },
-          { label: "New" },
-        ]}
+      <LocalizedHeader
+        titleEn="Create New Challenge"
+        titleAr="إنشاء تحدٍ جديد"
+        descEn="Add a new coding challenge"
+        descAr="أضف تحديًا برمجيًا جديدًا"
       />
 
       <Suspense fallback={<div>Loading form...</div>}>

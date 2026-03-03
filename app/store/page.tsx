@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/lib/language-context"
 import { useAuth } from "@/lib/auth-context"
 import { t } from "@/lib/i18n"
-import { getAllStoreItems } from "@/lib/db/queries"
+// Fetch from API to support demo mode without DB
 import { ShoppingCart, Package } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
@@ -26,8 +26,9 @@ export default function StorePage() {
   useEffect(() => {
     const loadItems = async () => {
       try {
-        const data = await getAllStoreItems()
-        setItems(data)
+        const res = await fetch("/api/store")
+        const data = await res.json()
+        setItems(data.items || [])
       } catch (error) {
         console.error("[v0] Error loading store items:", error)
       } finally {

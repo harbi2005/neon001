@@ -1,4 +1,6 @@
 import { requirePermission } from "@/lib/rbac/require-permission"
+import { getCurrentUser } from "@/lib/auth"
+import { hasPermission } from "@/lib/rbac/permissions"
 import { neon } from "@neondatabase/serverless"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -7,57 +9,60 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Plus, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { LocalizedText } from "@/components/admin/localized-text"
+import { LocalizedInput } from "@/components/admin/localized-input"
+import { ContestsTableHeader } from "@/components/admin/contests-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function ContestsManagementPage() {
   await requirePermission("contests:read")
+  const user = await getCurrentUser()
+  const canCreate = !!(user && hasPermission(user.role as any, "contests:write"))
 
-  const contests = await sql`
-    SELECT * FROM contests
-    ORDER BY start_date DESC
-  `
+  const contests =
+    sql
+      ? await sql`
+          SELECT * FROM contests
+          ORDER BY start_date DESC
+        `
+      : []
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Contests</h1>
-          <p className="text-muted-foreground">Manage coding competitions</p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/contests/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Contest
-          </Link>
-        </Button>
+        <LocalizedHeader titleEn="Contests" titleAr="المسابقات" descEn="Manage coding competitions" descAr="إدارة المسابقات البرمجية" />
+        {canCreate && (
+          <Button asChild>
+            <Link href="/admin/contests/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Contest
+            </Link>
+          </Button>
+        )}
       </div>
 
       <Card>
         <CardContent className="pt-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search contests..." className="pl-9" />
+            <LocalizedInput placeholderEn="Search contests..." placeholderAr="بحث عن مسابقات" className="pl-9" />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>All Contests ({contests.length})</CardTitle>
+          <CardTitle>
+            <LocalizedText en={`All Contests (${contests.length})`} ar={`جميع المسابقات (${contests.length})`} />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Title (EN)</TableHead>
-                <TableHead>Start Date</TableHead>
-                <TableHead>End Date</TableHead>
-                <TableHead>Participants</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <ContestsTableHeader />
             </TableHeader>
             <TableBody>
               {contests.map((contest: any) => (

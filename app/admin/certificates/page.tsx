@@ -7,45 +7,51 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Search, Award } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { LocalizedHeader } from "@/components/admin/localized-header"
+import { CertificatesTableHeader } from "@/components/admin/certificates-table-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export default async function CertificatesManagementPage() {
   await requirePermission("certificates:read")
 
-  const certificates = await sql`
-    SELECT 
-      cert.*,
-      u.name as user_name,
-      u.email as user_email,
-      c.title_en as course_title,
-      con.title_en as contest_title
-    FROM certificates cert
-    JOIN users u ON cert.user_id = u.id
-    LEFT JOIN courses c ON cert.course_id = c.id
-    LEFT JOIN contests con ON cert.contest_id = con.id
-    ORDER BY cert.issued_at DESC
-    LIMIT 100
-  `
+  const certificates =
+    sql
+      ? await sql`
+          SELECT 
+            cert.*,
+            u.name as user_name,
+            u.email as user_email,
+            c.title_en as course_title,
+            con.title_en as contest_title
+          FROM certificates cert
+          JOIN users u ON cert.user_id = u.id
+          LEFT JOIN courses c ON cert.course_id = c.id
+          LEFT JOIN contests con ON cert.contest_id = con.id
+          ORDER BY cert.issued_at DESC
+          LIMIT 100
+        `
+      : []
 
-  const stats = await sql`
-    SELECT 
-      COUNT(*) FILTER (WHERE status = 'issued') as issued_count,
-      COUNT(*) FILTER (WHERE status = 'revoked') as revoked_count
-    FROM certificates
-  `
+  const stats =
+    sql
+      ? await sql`
+          SELECT 
+            COUNT(*) FILTER (WHERE status = 'issued') as issued_count,
+            COUNT(*) FILTER (WHERE status = 'revoked') as revoked_count
+          FROM certificates
+        `
+      : [{ issued_count: 0, revoked_count: 0 }]
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Certificates</h1>
-        <p className="text-muted-foreground">Manage and verify certificates</p>
-      </div>
+      <LocalizedHeader titleEn="Certificates" titleAr="الشهادات" descEn="Manage and verify certificates" descAr="إدارة الشهادات والتحقق منها" />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Issued Certificates</CardTitle>
+            <CardTitle className="text-sm font-medium">Issued Certificates / الشهادات الصادرة</CardTitle>
             <Award className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -55,39 +61,32 @@ export default async function CertificatesManagementPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Revoked Certificates</CardTitle>
+            <CardTitle className="text-sm font-medium">Revoked Certificates / الشهادات الملغاة</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats[0]?.revoked_count || 0}</div>
           </CardContent>
         </Card>
+
       </div>
 
       <Card>
         <CardContent className="pt-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search by certificate number or user..." className="pl-9" />
+            <Input placeholder="Search by certificate number or user... / بحث برقم الشهادة أو المستخدم" className="pl-9" />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>All Certificates ({certificates.length})</CardTitle>
+          <CardTitle>All Certificates ({certificates.length}) / جميع الشهادات</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Certificate #</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>For</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Issued</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
+              <CertificatesTableHeader />
             </TableHeader>
             <TableBody>
               {certificates.map((cert: any) => (

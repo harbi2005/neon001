@@ -2,7 +2,8 @@
 
 import { neon } from "@neondatabase/serverless"
 
-const sql = neon(process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -10,6 +11,10 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
     if (isNaN(courseId)) {
       return Response.json({ error: "Invalid course ID" }, { status: 400 })
+    }
+
+    if (!sql) {
+      return Response.json({ error: "Course not found" }, { status: 404 })
     }
 
     const courses = await sql`

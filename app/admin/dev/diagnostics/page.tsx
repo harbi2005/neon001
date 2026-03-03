@@ -4,7 +4,8 @@ import { neon } from "@neondatabase/serverless"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 type DiagnosticResult = {
   name: string
@@ -23,6 +24,7 @@ export default async function DiagnosticsPage() {
 
   // Test 1: DB Connectivity
   try {
+    if (!sql) throw new Error("No database configured")
     await sql`SELECT 1`
     results.push({ name: "Database Connectivity", passed: true, message: "Connected successfully" })
   } catch (error) {
@@ -48,6 +50,7 @@ export default async function DiagnosticsPage() {
   const tables = ["courses", "lessons", "users", "categories", "enrollments"]
   for (const table of tables) {
     try {
+      if (!sql) throw new Error("No database configured")
       await sql`SELECT COUNT(*) FROM ${sql(table)} LIMIT 1`
       results.push({ name: `Table: ${table}`, passed: true, message: "Exists" })
     } catch (error) {

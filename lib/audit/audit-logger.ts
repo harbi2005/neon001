@@ -9,7 +9,8 @@ import { neon } from "@neondatabase/serverless"
 import { getCurrentUser } from "@/lib/auth"
 import { headers } from "next/headers"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql: any = dbUrl ? neon(dbUrl) : ((..._args: any[]) => Promise.resolve([]))
 
 export type AuditAction =
   | "create"

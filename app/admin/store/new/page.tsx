@@ -3,11 +3,19 @@ import { neon } from "@neondatabase/serverless"
 import { PageHeader } from "@/components/admin/page-header"
 import { StoreItemForm } from "@/components/admin/store-item-form"
 import { requirePermission } from "@/lib/rbac/require-permission"
+import { LocalizedHeader } from "@/components/admin/localized-header"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 async function getCategories() {
   try {
+    if (!sql) {
+      return [
+        { id: 1, nameEn: "General", nameAr: "عام" },
+        { id: 2, nameEn: "Accessories", nameAr: "اكسسوارات" },
+      ]
+    }
     const result = await sql`
       SELECT id, name_en as "nameEn", name_ar as "nameAr"
       FROM categories
@@ -26,10 +34,11 @@ export default async function NewStoreItemPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Create New Store Item"
-        description="Add a new product to the store"
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Store", href: "/admin/store" }, { label: "New" }]}
+      <LocalizedHeader
+        titleEn="Create New Store Item"
+        titleAr="إنشاء منتج جديد"
+        descEn="Add a new product to the store"
+        descAr="أضف منتجًا جديدًا إلى المتجر"
       />
 
       <Suspense fallback={<div>Loading form...</div>}>

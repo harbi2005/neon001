@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FormLayout } from "@/components/admin/form-layout"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { useLanguage } from "@/lib/language-context"
 
 const storeItemSchema = z.object({
   nameEn: z.string().min(1, "English name is required"),
@@ -37,6 +38,8 @@ interface StoreItemFormProps {
 export function StoreItemForm({ categories }: StoreItemFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const { language } = useLanguage()
+  const ar = language === "ar"
 
   const form = useForm<StoreItemFormData>({
     resolver: zodResolver(storeItemSchema),
@@ -61,13 +64,13 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
         body: JSON.stringify(data),
       })
 
-      if (!response.ok) throw new Error("Failed to create store item")
+      if (!response.ok) throw new Error(ar ? "فشل إنشاء المنتج" : "Failed to create store item")
 
-      toast.success("Store item created successfully")
+      toast.success(ar ? "تم إنشاء المنتج بنجاح" : "Store item created successfully")
       router.push("/admin/store")
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create store item")
+      toast.error(error instanceof Error ? error.message : ar ? "فشل إنشاء المنتج" : "Failed to create store item")
     } finally {
       setIsLoading(false)
     }
@@ -76,16 +79,16 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormLayout title="Basic Information" description="Enter store item details">
+        <FormLayout title={ar ? "المعلومات الأساسية" : "Basic Information"} description={ar ? "أدخل تفاصيل المنتج" : "Enter store item details"}>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={form.control}
               name="nameEn"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name (English)</FormLabel>
+                  <FormLabel>{ar ? "الاسم (إنجليزي)" : "Name (English)"}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Programming T-Shirt" />
+                    <Input {...field} placeholder={ar ? "Programming T-Shirt" : "Programming T-Shirt"} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -97,9 +100,9 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
               name="nameAr"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name (Arabic)</FormLabel>
+                  <FormLabel>{ar ? "الاسم (عربي)" : "Name (Arabic)"}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="تيشيرت البرمجة" dir="rtl" />
+                    <Input {...field} placeholder={ar ? "تيشيرت البرمجة" : "تيشيرت البرمجة"} dir="rtl" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -111,7 +114,7 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
               name="price"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Price (USD)</FormLabel>
+                  <FormLabel>{ar ? "السعر (USD)" : "Price (USD)"}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -130,7 +133,7 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
               name="pointsCost"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Points Cost (Optional)</FormLabel>
+                  <FormLabel>{ar ? "تكلفة النقاط (اختياري)" : "Points Cost (Optional)"}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -149,7 +152,7 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
               name="stock"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Stock</FormLabel>
+                  <FormLabel>{ar ? "المخزون" : "Stock"}</FormLabel>
                   <FormControl>
                     <Input {...field} type="number" onChange={(e) => field.onChange(Number.parseInt(e.target.value))} />
                   </FormControl>
@@ -163,20 +166,20 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
               name="categoryId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category (Optional)</FormLabel>
+                  <FormLabel>{ar ? "الفئة (اختياري)" : "Category (Optional)"}</FormLabel>
                   <Select
                     onValueChange={(value) => field.onChange(Number.parseInt(value))}
                     value={field.value?.toString() || ""}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={ar ? "اختر فئة" : "Select category"} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {categories.map((category) => (
                         <SelectItem key={category.id} value={category.id.toString()}>
-                          {category.nameEn}
+                          {ar ? category.nameAr || category.nameEn : category.nameEn}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -196,22 +199,22 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
                 <div className="space-y-1 leading-none">
-                  <FormLabel>Active</FormLabel>
+                  <FormLabel>{ar ? "نشط" : "Active"}</FormLabel>
                 </div>
               </FormItem>
             )}
           />
         </FormLayout>
 
-        <FormLayout title="Description" description="Add item description in both languages">
+        <FormLayout title={ar ? "الوصف" : "Description"} description={ar ? "أضف وصف المنتج باللغتين" : "Add item description in both languages"}>
           <FormField
             control={form.control}
             name="descriptionEn"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Description (English)</FormLabel>
+                <FormLabel>{ar ? "الوصف (إنجليزي)" : "Description (English)"}</FormLabel>
                 <FormControl>
-                  <Textarea {...field} rows={4} placeholder="Item description..." />
+                  <Textarea {...field} rows={4} placeholder={ar ? "وصف المنتج..." : "Item description..."} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -223,7 +226,7 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
             name="descriptionAr"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Description (Arabic)</FormLabel>
+                <FormLabel>{ar ? "الوصف (عربي)" : "Description (Arabic)"}</FormLabel>
                 <FormControl>
                   <Textarea {...field} rows={4} placeholder="وصف المنتج..." dir="rtl" />
                 </FormControl>
@@ -236,10 +239,10 @@ export function StoreItemForm({ categories }: StoreItemFormProps) {
         <div className="flex gap-4">
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create Store Item
+            {ar ? "إنشاء منتج" : "Create Store Item"}
           </Button>
           <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading}>
-            Cancel
+            {ar ? "إلغاء" : "Cancel"}
           </Button>
         </div>
       </form>

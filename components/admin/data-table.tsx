@@ -28,7 +28,15 @@ interface DataTableProps<TData, TValue> {
     column: string
     title: string
     options: Array<{ label: string; value: string }>
+    allLabel?: string
   }>
+  labels?: {
+    allText?: string
+    noResults?: string
+    previous?: string
+    next?: string
+    selectionFormatter?: (selected: number, total: number) => string
+  }
 }
 
 export function DataTable<TData, TValue>({
@@ -37,6 +45,7 @@ export function DataTable<TData, TValue>({
   searchKey,
   searchPlaceholder = "Search...",
   filters = [],
+  labels,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -92,7 +101,13 @@ export function DataTable<TData, TValue>({
                 <SelectValue placeholder={filter.title} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All {filter.title}</SelectItem>
+                <SelectItem value="all">
+                  {filter.allLabel
+                    ? filter.allLabel
+                    : labels?.allText
+                      ? `${labels.allText} ${filter.title}`
+                      : `All ${filter.title}`}
+                </SelectItem>
                 {filter.options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -129,7 +144,7 @@ export function DataTable<TData, TValue>({
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
+                  {labels?.noResults ?? "No results."}
                 </TableCell>
               </TableRow>
             )}
@@ -139,8 +154,12 @@ export function DataTable<TData, TValue>({
 
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} row(s)
-          selected.
+          {labels?.selectionFormatter
+            ? labels.selectionFormatter(
+                table.getFilteredSelectedRowModel().rows.length,
+                table.getFilteredRowModel().rows.length,
+              )
+            : `${table.getFilteredSelectedRowModel().rows.length} of ${table.getFilteredRowModel().rows.length} row(s) selected.`}
         </div>
         <div className="flex items-center space-x-2">
           <Button
@@ -149,10 +168,10 @@ export function DataTable<TData, TValue>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            Previous
+            {labels?.previous ?? "Previous"}
           </Button>
           <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-            Next
+            {labels?.next ?? "Next"}
           </Button>
         </div>
       </div>

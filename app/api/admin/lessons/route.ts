@@ -5,7 +5,8 @@ import { canManageLessons } from "@/lib/rbac/permissions"
 import { logAudit } from "@/lib/audit/audit-logger"
 import { z } from "zod"
 
-const sql = neon(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!)
+const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+const sql = dbUrl ? neon(dbUrl) : null
 
 const createLessonSchema = z.object({
   titleEn: z.string().min(1, "English title is required"),
@@ -37,6 +38,15 @@ export async function POST(req: NextRequest) {
 
     const data = parseResult.data
 
+    if (!sql) {
+      // Demo mode stub
+      return NextResponse.json({
+        id: 5001,
+        ...data,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+    }
     const result = await sql`
       INSERT INTO lessons (
         course_id,
@@ -108,6 +118,9 @@ export async function GET(req: NextRequest) {
     const offset = Number.parseInt(searchParams.get("offset") || "0") || 0
 
     let lessons
+    if (!sql) {
+      return NextResponse.json([])
+    }
     if (courseId && !isNaN(Number.parseInt(courseId))) {
       lessons = await sql`
         SELECT 

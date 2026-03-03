@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLanguage } from "@/lib/language-context"
 import { t } from "@/lib/i18n"
-import { getAllChallenges } from "@/lib/db/queries"
+// Fetch from API to support demo mode without DB
 import { Code, Trophy, Clock, Target } from "lucide-react"
 
 export default function ChallengesPage() {
@@ -24,8 +24,9 @@ export default function ChallengesPage() {
 
   const loadChallenges = async () => {
     try {
-      const data = await getAllChallenges()
-      setChallenges(data)
+      const res = await fetch("/api/challenges")
+      const data = await res.json()
+      setChallenges(data.challenges || [])
     } catch (error) {
       console.error("[v0] Error loading challenges:", error)
     } finally {
